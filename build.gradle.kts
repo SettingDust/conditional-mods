@@ -19,6 +19,7 @@ val preloadingTricksVersion = "3.8.1"
 
 repositories {
     maven("https://maven.fzzyhmstrs.me/") { content { includeGroup("me.fzzyhmstrs") } }
+    maven("https://maven.terraformersmc.com/releases/") { content { includeModule("com.terraformersmc", "modmenu") } }
     exclusiveContent {
         forRepository {
             maven("https://raw.githubusercontent.com/SettingDust/preloading-tricks/maven/") {
@@ -42,6 +43,19 @@ val sharedFiles = fileTree("src/main/java").matching { include("**/*.java") }.fi
 )
 
 val tricks = "settingdust.preloading_tricks:PreloadingTricks:$preloadingTricksVersion"
+val modMenu = multiversionDependencies.create("modmenu") {
+    group = "com.terraformersmc"
+    resolve(version = { _, mc ->
+        when (mc) {
+            "1.20.1" -> "7.2.2"
+            "1.21.1" -> "11.0.5"
+            "26.1.2" -> "18.0.2"
+            "26.4" -> "22.0.0-rc.1"
+            else -> error("Missing Mod Menu version for $mc")
+        }
+    })
+}
+
 val fzzy = multiversionDependencies.create("fzzy_config") {
     group = "me.fzzyhmstrs"
     resolve(version = { loader, mc ->
@@ -94,6 +108,8 @@ fun FabricTarget.fabricGame(mc: String, release: Int, api: String) {
     game(mc, "0.20.1", release)
     includedClient()
     fabricApi(project, "$api+$mc")
+    val menu = modMenu.resolve(this, project).apply { isTransitive = false }
+    dependencies { modRuntimeOnly.add(menu) }
 }
 
 fun MinecraftTarget.developmentWithGameTests(fixtures: String) {
@@ -130,6 +146,15 @@ fun MinecraftTarget.developmentWithGameTests(fixtures: String) {
     }
     developmentTarget(project)
     runs {
+        if (fabric) client {
+            val clientDir = layout.projectDirectory.dir("run/$targetName")
+            workingDirectory.set(clientDir)
+            jvmArguments.add(distribution.elements.map { "-Dfabric.addMods=${it.joinToString(File.pathSeparator) { file -> file.asFile.absolutePath }}" })
+            runTask.configure {
+                dependsOn(distribution)
+                doFirst { clientDir.asFile.mkdirs() }
+            }
+        }
         test {
             workingDirectory.set(testDir)
             runTask.configure {
