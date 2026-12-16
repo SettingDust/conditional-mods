@@ -1,39 +1,52 @@
 # Conditional Mods
 
-[CurseForge](https://www.curseforge.com/projects/1878784) · [Modrinth](https://modrinth.com/mod/conditional-mods) · [Apache License 2.0](LICENSE)
+[CurseForge](https://www.curseforge.com/minecraft/mc-mods/conditional-mods) · [Modrinth](https://modrinth.com/mod/conditional-mods) · [Apache License 2.0](LICENSE)
 
-Conditional Mods disables mods at startup through Preloading Tricks 3.8.1 or later. It never edits mod jars. Install both mods and use the unclassified Conditional Mods jar. The platform and bundle jars are build intermediates.
+Conditional Mods lets you keep one `mods` folder for different setups. For example, you can turn off visual effects on a low-end PC or skip client-only mods on a dedicated server. Minecraft checks your rules at startup and leaves the mod files untouched.
 
-| Loader | Compilation baseline | Java |
-| --- | --- | --- |
-| Fabric | Minecraft 1.20.1, same adapter for newer releases | 17 or the game minimum |
-| Forge | Minecraft 1.20.1 | 17 |
-| NeoForge (ModLauncher) | Minecraft 1.21.1 | 21 |
-| NeoForge (FancyModLoader) | Minecraft 26.1.2 | 25 |
+## Turn off visual effects with a profile
 
-The actual game versions depend on Preloading Tricks and the loader APIs. These baselines describe compilation, not a list of game launches tested. Forge loads this jar as a service library. Install Preloading Tricks explicitly even if the loader does not report a missing dependency.
-
-Set the active profile in `config/conditional_mods/config.json`. The default is `{"profile":"default"}`. Place JSON files anywhere under `config/conditional_mods/rules/`. Each file contains one rule or an array of rules.
+Open `config/conditional_mods/config.json` and set the active profile to `lite`. Create the file and its parent folders if needed.
 
 ```json
-[
-  {
-    "conditions": [
-      {"type":"profile","value":"lite"},
-      {"type":"environment","value":"client"}
-    ],
-    "disable": ["fancy_effects", "extra_clouds"]
-  },
-  {
-    "conditions": {"type":"first_launch"},
-    "disable": "example_mod"
-  }
-]
+{"profile": "lite"}
 ```
 
-All conditions in an array must match. An empty array matches unconditionally. All rules see the same initial mod list. Matching targets are combined and removed once. Missing targets are ignored. Invalid rules abort processing before removal.
+Save the following as `config/conditional_mods/rules/visuals.json`. Replace `fancy_effects` and `extra_clouds` with the **mod IDs** from your mod list. Display names and JAR filenames won’t match.
 
-## Conditions
+```json
+{
+  "conditions": [
+    {"type": "profile", "value": "lite"},
+    {"type": "environment", "value": "client"}
+  ],
+  "disable": ["fancy_effects", "extra_clouds"]
+}
+```
+
+Restart Minecraft. On a client using `lite`, look for `Disabled` followed by the mod IDs in the startup log. A dedicated server ignores this rule.
+
+**To turn the mods back on**, change `lite` to `default` in `config.json` or remove the rule file, then restart. Check for other matching rules if a mod stays disabled.
+
+## Write your own rules
+
+Put `.json` files anywhere under `config/conditional_mods/rules/`, including subfolders. Each file can contain one rule or an array of rules.
+
+- `conditions` accepts one condition or a list. Every condition in the list must match. An empty list `[]` always matches.
+- `disable` accepts one mod ID or a list of IDs. Missing mods are ignored.
+- All rules check the mod list as it was at startup. If one rule disables a mod, another rule can still match it with `mod_loaded`.
+- An invalid rule stops processing before any mods are disabled. If startup fails, check the log for the offending file and make sure enabled mods still have their required dependencies.
+
+For example, to skip a mod only on a dedicated server, use this rule with your own mod ID.
+
+```json
+{
+  "conditions": {"type": "environment", "value": "server"},
+  "disable": "example_mod"
+}
+```
+
+## Available conditions
 
 | Type | Fields |
 | --- | --- |
@@ -41,22 +54,18 @@ All conditions in an array must match. An empty array matches unconditionally. A
 | `profile` | Exact profile name in `value`. |
 | `loader` | `value` is `fabric`, `forge` or `neoforge`. |
 | `environment` | `value` is `client` or `server`. |
-| `mod_loaded` | `mod` ID and optional `version` predicate. |
-| `minecraft_version` | `version` predicate such as `>=1.21`. |
+| `mod_loaded` | Set `mod` to a mod ID. Optionally limit `version` to a range such as `1.2.x`. |
+| `minecraft_version` | Set `version` to a range such as `>=1.21`. |
 | `system_property` | JVM property `key` and exact string `value`. |
-| `all_of`, `any_of` | Nested `conditions` array. |
-| `not` | Nested `condition`. |
+| `all_of`, `any_of` | Put conditions in `conditions`. Require all of them with `all_of` or at least one with `any_of`. |
+| `not` | Reverse the result of a single nested `condition`. |
 
 All loaders use the same version syntax. Separate comparisons with spaces to require every bound, e.g. `>=1.20.1 <1.21`. Use `1.21.x` for a prefix, `*` for any version, `^1.2.3` for at least that version within major 1, or `~1.2.3` within minor 1.2. Match nonnumeric versions such as `dev` by exact string.
 
-First launch means the first successful rule processing for this installation, even with no rules. It does not wait for Minecraft to reach the title screen. Keep `config/conditional_mods/.initialized` out of distributed packs. Delete it to reset first launch. Changing profiles does not reset it.
+## First launch in a modpack
 
-## Custom types
+Use `{"type": "first_launch"}` to match the first time Conditional Mods successfully processes rules, even if the rules folder is empty. This happens before Minecraft reaches the title screen.
 
-Subscribe from a Preloading Tricks `PreloadingEntrypoint` before `SETUP_MODS`. Use a unique namespaced type. The registry can also parse nested conditions.
+**Exclude `config/conditional_mods/.initialized` from your modpack.** Each installation creates its own marker. Delete it to test first launch again. Switching profiles keeps the marker.
 
-```java
-ConditionalModsCallbacks.REGISTER_CONDITIONS.register(registry ->
-    registry.register("example:client_first", (json, types) ->
-        context -> context.firstLaunch() && context.environment().equals("client")));
-```
+[Build instructions and custom conditions](DEVELOPING.md)
