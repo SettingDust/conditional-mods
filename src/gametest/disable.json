@@ -1,0 +1,18 @@
+[
+  {
+    "conditions": [
+      {"type": "loader", "value": "${loader}"},
+      {"type": "environment", "value": "server"},
+      {"type": "minecraft_version", "version": ">=1.20.1"},
+      {"type": "mod_loaded", "mod": "conditional_mods_disabled", "version": "1.x"}
+    ],
+    "disable": "conditional_mods_disabled"
+  },
+  {
+    "conditions": {
+      "type": "not",
+      "condition": {"type": "mod_loaded", "mod": "conditional_mods_disabled"}
+    },
+    "disable": "conditional_mods_control"
+  }
+]

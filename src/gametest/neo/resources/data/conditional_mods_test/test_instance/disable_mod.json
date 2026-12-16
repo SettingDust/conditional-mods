@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "conditional_mods_test:disable_mod",
+  "structure": "minecraft:empty",
+  "max_ticks": 20,
+  "required": true
+}
