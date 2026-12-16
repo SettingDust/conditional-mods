@@ -8,6 +8,10 @@ import java.util.Map;
 record LaunchContext(Path configDirectory, String loader, String environment, Map<String, String> mods) {
     interface Platform {
         LaunchContext capture(ModManager<?> manager);
+
+        default String openGlVersion() {
+            return OpenGlVersion.detect();
+        }
     }
 
     // Resolve only the active adapter. The others may require a newer JVM or absent loader APIs.

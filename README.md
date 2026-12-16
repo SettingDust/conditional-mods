@@ -53,12 +53,25 @@ For example, to skip a mod only on a dedicated server, use this rule with your o
 | `first_launch` | Optional boolean `value`, default `true`. Set `false` for subsequent launches. |
 | `profile` | Exact profile name in `value`. |
 | `loader` | `value` is `fabric`, `forge` or `neoforge`. |
+| `os` | Match the system running Minecraft with `windows`, `macos`, `linux` or `other`. For example, `{"type":"os","value":"macos"}` matches macOS. |
 | `environment` | `value` is `client` or `server`. |
 | `mod_loaded` | Set `mod` to a mod ID. Optionally limit `version` to a range such as `1.2.x`. |
 | `minecraft_version` | Set `version` to a range such as `>=1.21`. |
+| `opengl_version` | Check the client’s OpenGL context version, for example `{"type":"opengl_version","version":"<4.3"}`. |
 | `system_property` | JVM property `key` and exact string `value`. |
 | `all_of`, `any_of` | Put conditions in `conditions`. Require all of them with `all_of` or at least one with `any_of`. |
 | `not` | Reverse the result of a single nested `condition`. |
+
+To skip a mod that requires OpenGL 4.3 on older graphics drivers, use the following rule. Replace `example_mod` with its mod ID.
+
+```json
+{
+  "conditions": {"type": "opengl_version", "version": "<4.3"},
+  "disable": "example_mod"
+}
+```
+
+Forge 1.20.1 and NeoForge 1.21.1 report the OpenGL version of their startup window. Fabric and NeoForge 26.x use a temporary hidden window on the first check. The result is cached for this launch. On dedicated servers or if detection fails, the condition returns `false` even for `<4.3`. Wrapping it in `not` reverses that result.
 
 All loaders use the same version syntax. Separate comparisons with spaces to require every bound, e.g. `>=1.20.1 <1.21`. Use `1.21.x` for a prefix, `*` for any version, `^1.2.3` for at least that version within major 1, or `~1.2.3` within minor 1.2. Match nonnumeric versions such as `dev` by exact string.
 

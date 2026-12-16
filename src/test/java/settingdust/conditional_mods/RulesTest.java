@@ -28,6 +28,28 @@ class RulesTest {
         Files.writeString(file, json);
     }
 
+    @Test void normalizesOperatingSystemNames() {
+        assertEquals("windows", Conditions.operatingSystem("Windows 11"));
+        assertEquals("macos", Conditions.operatingSystem("Mac OS X"));
+        assertEquals("macos", Conditions.operatingSystem("Darwin"));
+        assertEquals("linux", Conditions.operatingSystem("LINUX"));
+        assertEquals("other", Conditions.operatingSystem("FreeBSD"));
+    }
+
+    @Test void osMatchesOnlyTheCurrentPlatform() throws IOException {
+        var current = Conditions.operatingSystem(System.getProperty("os.name"));
+        for (var os : Set.of("windows", "macos", "linux", "other")) {
+            rule("os.json", """
+                    {"conditions":{"type":"os","value":"%s"},"disable":"a"}
+                    """.formatted(os));
+            assertEquals(os.equals(current) ? Set.of("a") : Set.of(), launch());
+        }
+        rule("os.json", """
+                {"conditions":{"type":"os","value":"windwos"},"disable":"a"}
+                """);
+        assertThrows(IllegalArgumentException.class, this::launch);
+    }
+
     @Test void loaderAndGameVersionUseThePlatformSnapshot() throws IOException {
         rule("platform.json", """
                 {"conditions":[{"type":"loader","value":"neoforge"},
