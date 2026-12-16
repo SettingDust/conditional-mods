@@ -9,6 +9,11 @@ import java.util.HashMap;
 
 final class ForgePlatform implements LaunchContext.Platform {
     @Override
+    public String clientModule() {
+        return FMLLoader.getDist().isClient() ? "forge" : null;
+    }
+
+    @Override
     public String openGlVersion() {
         return net.minecraftforge.fml.loading.ImmediateWindowHandler.getGLVersion();
     }

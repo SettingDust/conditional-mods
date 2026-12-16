@@ -1,6 +1,7 @@
 package settingdust.conditional_mods;
 
 import com.google.gson.JsonElement;
+import settingdust.conditional_mods.export.SideRuleExporter;
 import com.google.gson.JsonParser;
 import settingdust.conditional_mods.api.ConditionContext;
 import settingdust.conditional_mods.api.ConditionalModsCallbacks;
@@ -16,8 +17,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 final class Rules {
-    private static final Set<String> PROTECTED = Set.of("minecraft", "java", "fabricloader",
-            "forge", "neoforge", "conditional_mods", "preloading_tricks");
+    static final Set<String> PROTECTED = SideRuleExporter.PROTECTED;
 
     static void apply(Path root, String loader, String environment, Map<String, String> mods,
                       Consumer<Set<String>> disable)
@@ -32,7 +32,8 @@ final class Rules {
         if (Files.notExists(config))
             Files.writeString(config, """
                     {
-                      "profile": "default"
+                      "profile": "default",
+                      "developmentMode": true
                     }
                     """, StandardOpenOption.CREATE_NEW);
         var marker = root.resolve(".initialized");

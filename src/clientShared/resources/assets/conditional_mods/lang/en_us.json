@@ -1,0 +1,10 @@
+{
+  "conditional_mods.config": "Conditional Mods",
+  "conditional_mods.config.profile": "Profile",
+  "conditional_mods.config.profile.desc": "Select a profile from your rules or type a name. Restart Minecraft to apply.",
+  "conditional_mods.config.developmentMode": "Development mode",
+  "conditional_mods.config.developmentMode.desc": "Show the export button after restarting Minecraft.",
+  "conditional_mods.config.export": "Side rules",
+  "conditional_mods.config.export.desc": "Export client and server rules from loaded mod metadata. Restart to apply.",
+  "conditional_mods.export.button": "Export rules"
+}
