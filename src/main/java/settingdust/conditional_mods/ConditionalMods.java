@@ -8,6 +8,7 @@ import java.io.UncheckedIOException;
 
 public final class ConditionalMods implements PreloadingEntrypoint {
     public ConditionalMods() {
+        PreloadingTricksCallbacks.COLLECT_MOD_CANDIDATES.register(ClientModule::collect);
         PreloadingTricksCallbacks.SETUP_MODS.register(manager -> {
             var platform = LaunchContext.platform(manager.getClass().getName());
             var launch = platform.capture(manager);

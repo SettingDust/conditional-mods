@@ -9,6 +9,8 @@ record LaunchContext(Path configDirectory, String loader, String environment, Ma
     interface Platform {
         LaunchContext capture(ModManager<?> manager);
 
+        default String clientModule() { return null; }
+
         default String openGlVersion() {
             return OpenGlVersion.detect();
         }
@@ -23,6 +25,10 @@ record LaunchContext(Path configDirectory, String loader, String environment, Ma
             case "settingdust.preloading_tricks.neoforge.fancy_mod_loader.NeoForgeModManager" -> "ModernNeoForgePlatform";
             default -> throw new IllegalArgumentException("Unsupported Preloading Tricks manager: " + managerClass);
         };
+        return adapter(adapter);
+    }
+
+    static Platform adapter(String adapter) {
         try {
             return Class.forName(LaunchContext.class.getPackageName() + "." + adapter)
                     .asSubclass(Platform.class).getDeclaredConstructor().newInstance();

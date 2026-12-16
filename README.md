@@ -4,6 +4,14 @@
 
 Conditional Mods lets you keep one `mods` folder for different setups. For example, you can turn off visual effects on a low-end PC or skip client-only mods on a dedicated server. Minecraft checks your rules at startup and leaves the mod files untouched.
 
+## Client settings
+
+Install [Fzzy Config](https://modrinth.com/mod/fzzy-config) on the client to edit the active profile. Open Conditional Mods in Mod Menu on Fabric or the Mods screen on Forge and NeoForge. Select a name suggested by the rules or type a custom one. Save and restart Minecraft to apply changes. The startup rules also work without the GUI.
+
+Development mode defaults to `true`. Set `developmentMode` to `false` and restart to hide **Export rules**. Clicking the button queries the current loader for loaded mods and writes `config/conditional_mods/rules/side-rules.generated.json`. Mods absent from the running game are not exported. Dedicated servers disable client-only mods, and clients disable server-only mods. Edited exports are preserved.
+
+Fabric reports the mod environment directly. Forge 1.20.1 only identifies `clientSideOnly = true`. NeoForge uses the loader’s existing annotation data and only exports a file when every declared mod has an entrypoint and all entrypoints agree on a single side. No mod JARs are opened by the exporter.
+
 ## Turn off visual effects with a profile
 
 Open `config/conditional_mods/config.json` and set the active profile to `lite`. Create the file and its parent folders if needed.

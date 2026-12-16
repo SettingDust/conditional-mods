@@ -1,0 +1,10 @@
+{
+  "conditional_mods.config": "条件模组",
+  "conditional_mods.config.profile": "配置方案",
+  "conditional_mods.config.profile.desc": "从规则中选择方案或输入名称，重启游戏后生效。",
+  "conditional_mods.config.developmentMode": "开发模式",
+  "conditional_mods.config.developmentMode.desc": "开启后显示分端规则导出按钮，重启游戏后生效。",
+  "conditional_mods.config.export": "分端规则",
+  "conditional_mods.config.export.desc": "根据当前已加载模组的分端信息生成禁用规则。重启后生效。",
+  "conditional_mods.export.button": "导出规则"
+}

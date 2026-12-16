@@ -1,7 +1,9 @@
 import cloche.standard.*
 import java.io.DataInputStream
 import java.util.jar.JarFile
+import java.util.jar.JarInputStream
 import earth.terrarium.cloche.api.attributes.MinecraftModLoader
+import earth.terrarium.cloche.api.metadata.CommonMetadata
 import earth.terrarium.cloche.api.target.MinecraftTarget
 import earth.terrarium.cloche.api.target.FabricTarget
 import earth.terrarium.cloche.api.target.NeoforgeTarget
@@ -10,12 +12,14 @@ import net.msrandom.minecraftcodev.runs.task.WriteClasspathFile
 plugins { id("cloche.standard") }
 
 group = "settingdust.conditional_mods"
-version = "0.2.0"
+version = "0.3.0"
 base { archivesName.set("conditional-mods") }
 
 val preloadingTricksVersion = "3.8.1"
 
 repositories {
+    maven("https://maven.fzzyhmstrs.me/") { content { includeGroup("me.fzzyhmstrs") } }
+    maven("https://maven.terraformersmc.com/releases/") { content { includeModule("com.terraformersmc", "modmenu") } }
     exclusiveContent {
         forRepository {
             maven("https://raw.githubusercontent.com/SettingDust/preloading-tricks/maven/") {
@@ -39,6 +43,41 @@ val sharedFiles = fileTree("src/main/java").matching { include("**/*.java") }.fi
 )
 
 val tricks = "settingdust.preloading_tricks:PreloadingTricks:$preloadingTricksVersion"
+val modMenu = multiversionDependencies.create("modmenu") {
+    group = "com.terraformersmc"
+    resolve(version = { _, mc ->
+        when (mc) {
+            "1.20.1" -> "7.2.2"
+            "1.21.1" -> "11.0.5"
+            "26.1.2" -> "18.0.2"
+            "26.4" -> "22.0.0-rc.1"
+            else -> error("Missing Mod Menu version for $mc")
+        }
+    })
+}
+
+val fzzy = multiversionDependencies.create("fzzy_config") {
+    group = "me.fzzyhmstrs"
+    resolve(version = { loader, mc ->
+        val base = when (mc) {
+            "1.20.1" -> mc
+            "1.21.1" -> "1.21"
+            "26.1.2" -> "26.1"
+            else -> error("Missing Fzzy Config version for $mc")
+        }
+        "0.7.7+$base" + if (loader == MinecraftModLoader.fabric) "" else "+$loader"
+    })
+}
+
+fun MinecraftTarget.clientConfig() {
+    val config = fzzy.resolve(this, project).apply { isTransitive = false }
+    dependencies {
+        modCompileOnly.add(config)
+        compileOnly("org.jetbrains.kotlin:kotlin-stdlib:2.3.0")
+    }
+    sourceSet.java.srcDir("src/clientShared/java")
+    sourceSet.resources.srcDir("src/clientShared/resources")
+}
 
 fun MinecraftTarget.game(mc: String, loader: String, release: Int) {
     minecraftVersion.set(mc)
@@ -69,6 +108,8 @@ fun FabricTarget.fabricGame(mc: String, release: Int, api: String) {
     game(mc, "0.20.1", release)
     includedClient()
     fabricApi(project, "$api+$mc")
+    val menu = modMenu.resolve(this, project).apply { isTransitive = false }
+    dependencies { modRuntimeOnly.add(menu) }
 }
 
 fun MinecraftTarget.developmentWithGameTests(fixtures: String) {
@@ -105,6 +146,15 @@ fun MinecraftTarget.developmentWithGameTests(fixtures: String) {
     }
     developmentTarget(project)
     runs {
+        if (fabric) client {
+            val clientDir = layout.projectDirectory.dir("run/$targetName")
+            workingDirectory.set(clientDir)
+            jvmArguments.add(distribution.elements.map { "-Dfabric.addMods=${it.joinToString(File.pathSeparator) { file -> file.asFile.absolutePath }}" })
+            runTask.configure {
+                dependsOn(distribution)
+                doFirst { clientDir.asFile.mkdirs() }
+            }
+        }
         test {
             workingDirectory.set(testDir)
             runTask.configure {
@@ -209,9 +259,6 @@ cloche {
         license.set("Apache-2.0")
         description.set("Disables mods at startup based on configurable rules.")
         icon.set("assets/conditional_mods/icon.png")
-        dependency {
-            modId.set("preloading_tricks")
-        }
     }
 
     common {
@@ -223,28 +270,40 @@ cloche {
     }
     val fabricTarget = fabric("fabric") {
         platform("1.20.1", "0.20.1", 17)
+        clientConfig()
+        metadata {
+            dependency { modId = "preloading_tricks" }
+            entrypoint("client") { value = "settingdust.conditional_mods.client.ConditionalModsFabric" }
+            custom("fzzy_config" to listOf("conditional_mods"))
+            dependency { modId = "fzzy_config"; type = CommonMetadata.Dependency.Type.Recommended }
+        }
         metadata.dependency {
             modId.set("minecraft")
             version { start.set("1.20.1") }
         }
         runs { client(); server() }
     }
+    val fabricModern = fabric("fabricModern") {
+        platform("26.1.2", "0.20.1", 25)
+        clientConfig()
+    }
     val forgeTarget = forge("forge") {
         platform("1.20.1", "47.4.29", 17)
-        tasks.named(generateModsTomlTaskName) { enabled = false }
+        clientConfig()
+        metadata.dependency { modId = "fzzy_config"; type = CommonMetadata.Dependency.Type.Recommended }
     }
     val neoTarget = neoforge("neoforge") {
         platform("1.21.1", "21.1.268", 21)
+        clientConfig()
         sourceSet.java.srcDir("src/neoforgeShared/java")
-        tasks.named(generateModsTomlTaskName) { enabled = false }
+        metadata.dependency { modId = "fzzy_config"; type = CommonMetadata.Dependency.Type.Recommended }
     }
     val modernTarget = neoforge("neoModern") {
         platform("26.1.2", "26.1.2.130", 25)
+        clientConfig()
+        metadata.dependency { modId = "fzzy_config"; type = CommonMetadata.Dependency.Type.Recommended }
+        metadata.dependency { modId = "minecraft"; version { start.set("26.1.2") } }
         sourceSet.java.srcDir("src/neoforgeShared/java")
-        metadata.dependency {
-            modId.set("minecraft")
-            version { start.set("1.21.1") }
-        }
     }
 
 
@@ -262,18 +321,44 @@ cloche {
     targets.filter { it.name.startsWith("version:") }.forEach { it.dependsOn.remove(rootCommon) }
 
     packaging(dev = false) {
-        val fabricPart = container("fabricBundle", MinecraftModLoader.fabric) { embedTarget(fabricTarget) }
+        val clientPath = "settingdust/conditional_mods/client/**"
+        val modern = container("modernConfig", MinecraftModLoader.fabric) {
+            embedTarget(fabricModern) { include(clientPath) }
+            contents { relocate("settingdust.conditional_mods.client", "settingdust.conditional_mods.modern") }
+        }
+        val fabricPart = container("fabricBundle", MinecraftModLoader.fabric) {
+            embedTarget(fabricTarget)
+            embedShared("modernConfig", modern.release)
+        }
+        val modules = listOf(forgeTarget, neoTarget, modernTarget).associate { target ->
+            val loader = if (target == forgeTarget) MinecraftModLoader.forge else MinecraftModLoader.neoforge
+            target.name to container("${target.name}Config", loader) {
+                embedTarget(target) {
+                    include(clientPath, "settingdust/conditional_mods/export/**", "assets/**", "META-INF/*mods.toml")
+                }
+                // Keep FML game packages distinct from the parent service module.
+                contents { relocate("settingdust.conditional_mods", "settingdust.conditional_mods.gui") }
+            }
+        }
         // A GAMELIBRARY manifest would load the Forge service a second time in the game layer.
         val forgePart = container("forgeBundle", MinecraftModLoader.forge) {
-            embedTarget(forgeTarget)
+            embedTarget(forgeTarget) { exclude(clientPath, "assets/**", "META-INF/mods.toml") }
         }
         val neoPart = container("neoBundle", MinecraftModLoader.neoforge) {
-            embedTarget(neoTarget)
-            embedTarget(modernTarget) { exclude(sharedFiles + "settingdust/conditional_mods/NeoForgeMetadata.class") }
+            embedTarget(neoTarget) { exclude(clientPath, "assets/**", "META-INF/neoforge.mods.toml") }
+            embedTarget(modernTarget) {
+                exclude(sharedFiles + listOf(clientPath, "assets/**", "META-INF/neoforge.mods.toml",
+                    "settingdust/conditional_mods/NeoForgeMetadata.class"))
+            }
         }
         finalJar {
             parts(fabricPart, forgePart, neoPart)
             files { part -> if (part != fabricPart) exclude(sharedFiles) }
+            contents {
+                modules.forEach { (name, module) ->
+                    from(module.release) { into("META-INF/conditional_mods"); rename { "$name.jar" } }
+                }
+            }
         }
     }
 }
@@ -332,7 +417,22 @@ val verifyDistribution by tasks.registering {
                 check(services + marker in entries) { "Missing service marker: $marker" }
             }
             val root = "settingdust/conditional_mods/"
+            check(entries.none { it == "META-INF/mods.toml" || it == "META-INF/neoforge.mods.toml" })
+            for (module in listOf("forge", "neoforge", "neoModern")) {
+                val entry = requireNotNull(jar.getJarEntry("META-INF/conditional_mods/$module.jar"))
+                val names = JarInputStream(jar.getInputStream(entry)).use { nested ->
+                    generateSequence { nested.nextJarEntry }.map { it.name }.toSet()
+                }
+                val forge = module == "forge"
+                check((if (forge) "META-INF/mods.toml" else "META-INF/neoforge.mods.toml") in names)
+                val entrypoint = if (forge) "ConditionalModsForge" else "ConditionalModsNeoForge"
+                for (name in listOf("client/$entrypoint", "client/ClientConfig", "export/SideRuleExporter")) {
+                    check("${root}gui/$name.class" in names) { "Missing $name in $module" }
+                }
+                check(names.none { it.startsWith(services) })
+            }
             val versions = mapOf("FabricPlatform" to 61, "ForgePlatform" to 61,
+                "client/ClientConfig" to 61, "client/ConditionalModsFabric" to 61, "modern/ClientConfig" to 69,
                 "NeoForgePlatform" to 65, "NeoForgeMetadata" to 65, "ModernNeoForgePlatform" to 69)
             for (type in versions.keys) check("$root$type.class" in entries) { "Missing $type" }
             for (path in entries.filter { it.startsWith(root) && it.endsWith(".class") }) {
