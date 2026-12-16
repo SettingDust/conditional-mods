@@ -4,11 +4,11 @@ on:
   pull_request:
   push:
     branches: [main]
-    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+    tags: ["[0-9]+.[0-9]+.[0-9]+"]
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Existing tag to publish (e.g. v0.1.0)
+        description: Existing tag to publish (e.g. 0.2.0)
         required: true
         type: string
       platform:
@@ -32,7 +32,7 @@ jobs:
         env:
           TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
-          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          [[ "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
@@ -54,7 +54,7 @@ jobs:
           version=$(./gradlew -q properties --property version | awk '/^version: / {print $2}')
           jar="build/libs/conditional-mods-$version.jar"
           test -s "$jar"
-          if [[ -n "$RELEASE_TAG" && "$RELEASE_TAG" != "v$version" ]]; then
+          if [[ -n "$RELEASE_TAG" && "$RELEASE_TAG" != "$version" ]]; then
             echo "::error::Tag $RELEASE_TAG does not match project version $version"
             exit 1
           fi
@@ -92,13 +92,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view "v$VERSION" >/dev/null; then
-            gh release create "v$VERSION" "conditional-mods-$VERSION.jar" --verify-tag --generate-notes
+          if ! gh release view "$VERSION" >/dev/null; then
+            gh release create "$VERSION" "conditional-mods-$VERSION.jar" --verify-tag --generate-notes
           fi
       - name: Read GitHub release notes
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release view "v$VERSION" --json body --jq .body > changes.md
+        run: gh release view "$VERSION" --json body --jq .body > changes.md
       - name: Check platform credentials
         env:
           PLATFORM: ${{ inputs.platform || 'both' }}
