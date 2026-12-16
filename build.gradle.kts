@@ -206,6 +206,7 @@ cloche {
     metadata {
         modId.set("conditional_mods")
         name.set("Conditional Mods")
+        license.set("Apache-2.0")
         description.set("Disables mods at startup based on configurable rules.")
         icon.set("assets/conditional_mods/icon.png")
         dependency {
@@ -275,6 +276,10 @@ cloche {
             files { part -> if (part != fabricPart) exclude(sharedFiles) }
         }
     }
+}
+
+tasks.withType<Jar>().configureEach {
+    if (name == "finalJar" || name == "finalSourcesJar") from("LICENSE")
 }
 
 // Keep JUnit and its standalone runtime dependencies out of Minecraft test classpaths.

@@ -1,5 +1,7 @@
 # Conditional Mods
 
+[CurseForge](https://www.curseforge.com/projects/1878784) · [Modrinth](https://modrinth.com/mod/conditional-mods) · [Apache License 2.0](LICENSE)
+
 Conditional Mods disables mods at startup through Preloading Tricks 3.8.1 or later. It never edits mod jars. Install both mods and use the unclassified Conditional Mods jar. The platform and bundle jars are build intermediates.
 
 | Loader | Compilation baseline | Java |
