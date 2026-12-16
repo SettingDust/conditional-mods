@@ -78,27 +78,18 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_type == 'tag')
     runs-on: ubuntu-latest
     concurrency: publish-${{ needs.build.outputs.version }}
-    permissions:
-      contents: write
-    env:
-      VERSION: ${{ needs.build.outputs.version }}
-      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: conditional-mods
-      - name: Create GitHub release for a new tag
-        if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if ! gh release view "$VERSION" >/dev/null; then
-            gh release create "$VERSION" "conditional-mods-$VERSION.jar" --verify-tag --generate-notes
-          fi
-      - name: Read GitHub release notes
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release view "$VERSION" --json body --jq .body > changes.md
+      - name: Generate changelog from commits
+        id: changelog
+        uses: requarks/changelog-action@v1
+        with:
+          token: ${{ github.token }}
+          tag: ${{ inputs.release_tag || github.ref_name }}
+          writeToFile: false
+          includeRefIssues: false
       - name: Check platform credentials
         env:
           PLATFORM: ${{ inputs.platform || 'both' }}
@@ -124,7 +115,7 @@ jobs:
           files: conditional-mods-${{ needs.build.outputs.version }}.jar
           version: ${{ needs.build.outputs.version }}
           version-type: release
-          changelog-file: changes.md
+          changelog: ${{ steps.changelog.outputs.changes }}
           environment: client | server
           dependencies: preloading-tricks(required){curseforge:1372086}
           loaders: |
