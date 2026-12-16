@@ -8,6 +8,7 @@ import settingdust.conditional_mods.api.ConditionRegistry;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Predicate;
@@ -15,7 +16,7 @@ import java.util.function.Predicate;
 final class Conditions implements ConditionRegistry {
     private final Map<String, Factory> factories = new HashMap<>();
 
-    Conditions() {
+    Conditions(OpenGlVersion openGl) {
         register("profile", (json, registry) -> {
             var value = string(json.get("value"), "value");
             return ctx -> value.equals(ctx.profile());
@@ -25,6 +26,13 @@ final class Conditions implements ConditionRegistry {
             if (!value.equals("client") && !value.equals("server"))
                 throw new IllegalArgumentException("Expected client or server");
             return ctx -> value.equals(ctx.environment());
+        });
+        register("os", (json, registry) -> {
+            var value = string(json.get("value"), "value");
+            if (!List.of("windows", "macos", "linux", "other").contains(value))
+                throw new IllegalArgumentException("Expected windows, macos, linux or other");
+            var current = operatingSystem(System.getProperty("os.name", ""));
+            return ctx -> value.equals(current);
         });
         register("loader", (json, registry) -> {
             var value = string(json.get("value"), "value");
@@ -42,6 +50,10 @@ final class Conditions implements ConditionRegistry {
             return json.has("version") ? version(id, json) : ctx -> ctx.mods().containsKey(id);
         });
         register("minecraft_version", (json, registry) -> version("minecraft", json));
+        register("opengl_version", (json, registry) -> {
+            var predicate = VersionPredicate.parse(string(json.get("version"), "version"));
+            return ctx -> ctx.environment().equals("client") && openGl.matches(predicate);
+        });
         register("system_property", (json, registry) -> {
             var key = string(json.get("key"), "key");
             var value = string(json.get("value"), "value");
@@ -53,6 +65,14 @@ final class Conditions implements ConditionRegistry {
             var children = children(json.get("conditions"));
             return ctx -> children.stream().anyMatch(child -> child.test(ctx));
         });
+    }
+
+    static String operatingSystem(String name) {
+        var normalized = name.toLowerCase(Locale.ROOT);
+        if (normalized.startsWith("windows")) return "windows";
+        if (normalized.startsWith("mac") || normalized.startsWith("darwin")) return "macos";
+        if (normalized.startsWith("linux")) return "linux";
+        return "other";
     }
 
     private static Predicate<ConditionContext> version(String id, JsonObject json) {

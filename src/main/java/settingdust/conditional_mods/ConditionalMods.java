@@ -9,10 +9,11 @@ import java.io.UncheckedIOException;
 public final class ConditionalMods implements PreloadingEntrypoint {
     public ConditionalMods() {
         PreloadingTricksCallbacks.SETUP_MODS.register(manager -> {
-            var launch = LaunchContext.platform(manager.getClass().getName()).capture(manager);
+            var platform = LaunchContext.platform(manager.getClass().getName());
+            var launch = platform.capture(manager);
             try {
                 Rules.apply(launch.configDirectory().resolve("conditional_mods"), launch.loader(),
-                        launch.environment(), launch.mods(), ids -> {
+                        launch.environment(), launch.mods(), new OpenGlVersion(platform::openGlVersion), ids -> {
                             if (!manager.removeByIds(ids)) throw new IllegalStateException("Failed to disable " + ids);
                             System.getLogger("conditional_mods").log(System.Logger.Level.INFO, "Disabled {0}", ids);
                         });

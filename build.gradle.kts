@@ -10,7 +10,7 @@ import net.msrandom.minecraftcodev.runs.task.WriteClasspathFile
 plugins { id("cloche.standard") }
 
 group = "settingdust.conditional_mods"
-version = "0.1.0"
+version = "0.2.0"
 base { archivesName.set("conditional-mods") }
 
 val preloadingTricksVersion = "3.8.1"
@@ -280,6 +280,16 @@ cloche {
 
 tasks.withType<Jar>().configureEach {
     if (name == "finalJar" || name == "finalSourcesJar") from("LICENSE")
+}
+
+// Resolve the GLFW API separately so it cannot upgrade Minecraft’s pinned LWJGL dependencies.
+val glfwApi = configurations.create("glfwApi") {
+    isTransitive = false
+    attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_API))
+}
+dependencies { add(glfwApi.name, "org.lwjgl:lwjgl-glfw:3.3.3") }
+tasks.withType<JavaCompile>().configureEach {
+    if (!name.contains("Test")) classpath += glfwApi
 }
 
 // Keep JUnit and its standalone runtime dependencies out of Minecraft test classpaths.

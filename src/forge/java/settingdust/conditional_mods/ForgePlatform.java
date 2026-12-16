@@ -9,6 +9,11 @@ import java.util.HashMap;
 
 final class ForgePlatform implements LaunchContext.Platform {
     @Override
+    public String openGlVersion() {
+        return net.minecraftforge.fml.loading.ImmediateWindowHandler.getGLVersion();
+    }
+
+    @Override
     public LaunchContext capture(ModManager<?> manager) {
         var versions = new HashMap<String, String>();
         for (var mod : manager.all()) {

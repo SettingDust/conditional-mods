@@ -22,6 +22,11 @@ final class Rules {
     static void apply(Path root, String loader, String environment, Map<String, String> mods,
                       Consumer<Set<String>> disable)
             throws IOException {
+        apply(root, loader, environment, mods, new OpenGlVersion(OpenGlVersion::detect), disable);
+    }
+
+    static void apply(Path root, String loader, String environment, Map<String, String> mods,
+                      OpenGlVersion openGl, Consumer<Set<String>> disable) throws IOException {
         var rules = Files.createDirectories(root.resolve("rules"));
         var config = root.resolve("config.json");
         if (Files.notExists(config))
@@ -32,7 +37,7 @@ final class Rules {
                     """, StandardOpenOption.CREATE_NEW);
         var marker = root.resolve(".initialized");
         var context = new ConditionContext(environment, loader, profile(config), Files.notExists(marker), mods);
-        var conditions = new Conditions();
+        var conditions = new Conditions(openGl);
         ConditionalModsCallbacks.REGISTER_CONDITIONS.getInvoker().register(conditions);
         var disabled = new LinkedHashSet<String>();
         try (var paths = Files.walk(rules)) {
