@@ -12,7 +12,7 @@ import net.msrandom.minecraftcodev.runs.task.WriteClasspathFile
 plugins { id("cloche.standard") }
 
 group = "settingdust.conditional_mods"
-version = "0.2.0"
+version = "0.3.0"
 base { archivesName.set("conditional-mods") }
 
 val preloadingTricksVersion = "3.8.1"
